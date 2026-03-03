@@ -1,0 +1,78 @@
+import requests
+import tkinter as tk
+from tkinter import ttk
+url = "https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json"
+
+def load_rates():
+    return requests.get(url).json()
+
+data = load_rates()
+
+rates = {x["cc"]: (x["txt"], x["rate"]) for x in data}
+rates["UAH"] = ("Українська Гривня", 1.0)
+
+currency_list = [f"{cc} - {name}" for cc, (name, _) in rates.items()]
+currency_list.sort()
+
+window = tk.Tk()
+window.title("UAH -> Валюта")
+window.geometry("500x250")
+
+tk.Label(window, text="Write currency: ").pack()
+uah_entry = tk.Entry(window, font = ("Arial", 14))
+uah_entry.pack(pady=5)
+
+tk.Label(window, text="Choose your currency: ").pack()
+combo = ttk.Combobox(window, values = currency_list)
+combo.pack(fill = "x", padx=10)
+
+result_label = tk.Label(window, font=("Arial", 14, "bold"))
+result_label.pack(pady=15)
+
+def filtered_list(event):
+    value = combo.get().lower()
+    if value == "":
+        combo["values"] = currency_list
+    else:
+        combo["values"] = [c for c in currency_list if value in c.lower()]
+    combo.event_generate("<Down>")
+
+window.bind("<KeyRelease>", filtered_list)
+
+def convert(event = None):
+    try:
+        uah = float(uah_entry.get())
+    except:
+        result_label.config(text = "Write a number: ")
+        return
+
+    text = combo.get()
+    if " - " not in text:
+        return
+
+    code = text.split(" - ")[0]
+    rate = rates[code][1]
+
+    result = uah / rate
+    result_label.config(text = f"{uah} UAH = {result:.4f} {code}")
+
+combo.bind("<<ComboboxSelected>>", convert)
+uah_entry.bind("<KeyRelease>", convert)
+
+window.mainloop()
+# # json - javascript object notation
+
+
+
+# data = {
+#     "name": "Nikita",
+#     "age": 14
+# }
+#
+# response = requests.post(
+#     "https://api.example.com/users",
+#     json = data
+# )
+#
+# print(response.status_code)
+# print(response.json())`
